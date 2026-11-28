@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaç Lira? — Fiyat Tahmin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;112,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: market indirim broşürü gibi gürültülü ve eğlenceli, ama okunaklı
+   IDEA: her ürün bir fiyat etiketinin arkasında; etiketi tahmin ediyorsun
+   PICTURE: büyük ürün kartı + çizim, altında tuş takımı; yanda canlı skor tablosu
+   COLOUR and TYPE: etiket sarısı, mürekkep siyahı, indirim kırmızısı; Archivo geniş + Inter
+   LAYOUT: tek sütun telefon, 900px üstünde kart | skor tablosu */
+:root{color-scheme:light dark;--bg:light-dark(#ffd21f,#121110);--card:light-dark(#fff,#1d1c1a);--ink:light-dark(#121110,#f4f1e8);--mute:light-dark(#5c574b,#a8a294);--line:light-dark(#121110,#3a3833);--red:#e5242b;--ok:#0f8a4b;--tag:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big,.brand{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:900;letter-spacing:-.01em}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.02;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.brand{font-size:24px;display:flex;align-items:center;gap:10px}
+.brand svg{width:40px;height:40px}
+.panel{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);box-shadow:6px 6px 0 var(--line)}
+:root:not([data-theme=light]) .panel{box-shadow:6px 6px 0 #000}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.grid.game{grid-template-columns:minmax(0,1fr) 320px}}
+label{font-weight:700;font-size:14px;display:block;margin:14px 0 6px}
+input[type=text]{width:100%;font:600 18px Inter,sans-serif;padding:12px 14px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+button{font:800 16px Inter,sans-serif;min-height:48px;padding:10px 18px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--line);transition:transform .08s}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+button.main{background:var(--red);color:#fff;border-color:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 160px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;font-weight:700;font-size:15px;box-shadow:none}
+.chip .muted{color:inherit;opacity:.6}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.muted{color:var(--mute);font-size:14px}
+.code{font:900 34px Archivo,"Arial Black",sans-serif;font-stretch:112%;letter-spacing:.12em;background:var(--tag);color:#121110;border:3px solid var(--line);border-radius:12px;padding:4px 14px;display:inline-block}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font-weight:600}
+.plist li.me{background:light-dark(#fff6c4,#2c2a1c)}
+.plist .n{font:900 15px Archivo,"Arial Black",sans-serif;width:24px}
+.plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .sc{font:900 18px Archivo,"Arial Black",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plist .sub{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+.tagh{font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+.ok{color:var(--ok);font-weight:800}
+.item{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
+@media(min-width:620px){.item{grid-template-columns:200px minmax(0,1fr)}}
+.art{aspect-ratio:1;max-height:42vw;background:var(--tag);border:3px solid var(--line);border-radius:16px;display:grid;place-items:center;overflow:hidden;max-width:220px;width:100%;margin:0 auto}
+.art svg{width:78%;height:78%}.art img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cat{display:inline-block;font-weight:800;font-size:13px;background:var(--ink);color:var(--card);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.dets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dets span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;font-weight:700;font-size:14px;white-space:nowrap}
+.timer{height:12px;border:2px solid var(--line);border-radius:999px;overflow:hidden;margin:16px 0 6px;background:var(--card)}
+.timer i{display:block;height:100%;background:var(--red);width:100%;transition:width .2s linear}
+.disp{font:900 clamp(32px,7vw,46px) Archivo,"Arial Black",sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums;border:3px solid var(--line);border-radius:14px;padding:6px 14px;background:var(--tag);color:#121110;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.pad button{font:900 22px Archivo,"Arial Black",sans-serif;min-height:56px}
+.price{font:900 clamp(40px,9vw,64px) Archivo,"Arial Black",sans-serif;font-stretch:112%;line-height:1;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font:900 20px Archivo,"Arial Black",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats small{font-size:12px;font-weight:700;color:var(--mute)}
+.verdict{display:inline-block;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--ink);color:var(--card)}
+.res{margin-top:14px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin:18px 0}
+.podium div{border:3px solid var(--line);border-radius:14px 14px 0 0;background:var(--tag);color:#121110;text-align:center;padding:10px 6px;font-weight:800}
+.podium .p1{min-height:170px;background:var(--red);color:#fff}.podium .p2{min-height:130px}.podium .p3{min-height:100px}
+.podium b{display:block;font:900 26px Archivo,"Arial Black",sans-serif}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;max-width:90vw}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center}
+@media(min-width:820px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.tagart{width:100%;max-width:420px;margin:0 auto;display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 8h18l14 14-14 14L4 22z" fill="#e5242b" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="16" r="3" fill="#fff" stroke="currentColor" stroke-width="2"/></svg>Kaç Lira?</div><div id="roominfo" class="muted"></div></div>
+ <main id="app"></main>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// Kaynak: emlakjet.com, 28.11.2026. Her ilan, ilçesindeki 30 ilanın m² medyanına ±%20 yakınlıkta olanlar arasından seçildi.
+window.DATA_EV = {
+kiralik: [
+ {t:"Kadıköy Feneryolu'nda site içi 4+1", d:["4+1","180 m²","9. kat","Site içi"], loc:"İstanbul, Kadıköy · Feneryolu", p:120000},
+ {t:"Kazasker'de balkonlu 2+1", d:["2+1","110 m²","1. kat","Oturuma hazır"], loc:"İstanbul, Kadıköy · 19 Mayıs", p:85000},
+ {t:"Fikirtepe'de yeni projede 1+1", d:["1+1","62 m²","10. kat","Yeni proje"], loc:"İstanbul, Kadıköy · Fikirtepe", p:50000},
+ {t:"Beşiktaş Cihannüma'da ferah 1+1", d:["1+1","65 m²","2. kat"], loc:"İstanbul, Beşiktaş · Cihannüma", p:45000},
+ {t:"Dikilitaş'ta yeni binada dubleks 3+1", d:["3+1","160 m²","5. kat","Dubleks"], loc:"İstanbul, Beşiktaş · Dikilitaş", p:150000},
+ {t:"Esenyurt'ta metrobüse yakın 2+1", d:["2+1","95 m²","2. kat"], loc:"İstanbul, Esenyurt · Mehmet Akif Ersoy", p:32500},
+ {t:"Esenyurt'ta rezidansta eşyalı 3+1", d:["3+1","200 m²","21. kat","Eşyalı","Rezidans"], loc:"İstanbul, Esenyurt · Cumhuriyet", p:65000},
+ {t:"Üsküdar merkeze yakın yenilenmiş 2+1", d:["2+1","75 m²","4. kat","Kombili"], loc:"İstanbul, Üsküdar · Zeynep Kamil", p:40000},
+ {t:"Maslak'ta orman manzaralı site dairesi", d:["3+1","117 m²","7. kat","Site içi"], loc:"İstanbul, Sarıyer · Maslak", p:80000},
+ {t:"Ataşehir Esatpaşa'da havuzlu site 2+1", d:["2+1","90 m²","5. kat","Havuzlu site"], loc:"İstanbul, Ataşehir · Esatpaşa", p:47500},
+ {t:"Şişli'de metroya yakın eşyalı 1+1", d:["1+1","60 m²","2. kat","Full eşyalı"], loc:"İstanbul, Şişli · Kuştepe", p:30000},
+ {t:"Beylikdüzü'nde geniş 2+1", d:["2+1","120 m²","1. kat","Ebeveyn banyolu"], loc:"İstanbul, Beylikdüzü · Adnan Kahveci", p:43000},
+ {t:"Çankaya Çiğdem'de manzaralı 3+1", d:["3+1","125 m²","8. kat"], loc:"Ankara, Çankaya · Çiğdem", p:48000},
+ {t:"Keçiören'de cadde üstü 3+1", d:["3+1","120 m²","4. kat"], loc:"Ankara, Keçiören · Hisar", p:26500},
+ {t:"Mavişehir'de deniz manzaralı 4+1", d:["4+1","200 m²","14. kat","Deniz manzarası"], loc:"İzmir, Karşıyaka · Mavişehir", p:76000},
+ {t:"Bornova merkezde eşyalı 1+1", d:["1+1","70 m²","Eşyalı"], loc:"İzmir, Bornova · Erzene", p:27500},
+ {t:"Antalya merkezde ebeveyn banyolu 3+1", d:["3+1","120 m²","6. kat"], loc:"Antalya, Muratpaşa · Güvenlik", p:45000},
+ {t:"Nilüfer'de havuzlu sitede 2+1", d:["2+1","100 m²","1. kat","Havuz, kapalı otopark"], loc:"Bursa, Nilüfer · Dumlupınar", p:26000},
+ {t:"Eskişehir'de öğrenci bölgesinde eşyalı 1+1", d:["1+1","48 m²","1. kat","Eşyalı"], loc:"Eskişehir, Tepebaşı · Şirintepe", p:11000},
+ {t:"Trabzon Beşirli'de 3+1", d:["3+1","150 m²","1. kat"], loc:"Trabzon, Ortahisar · Beşirli", p:25000}
+],
+satilik: [
+ {t:"Kozyatağı'nda geniş balkonlu 2+1", d:["2+1","90 m²","3. kat","Otopark"], loc:"İstanbul, Kadıköy · Kozyatağı", p:17000000},
+ {t:"Feneryolu'nda Bağdat Caddesi'ne yakın 3+1", d:["3+1","130 m²","10. kat"], loc:"İstanbul, Kadıköy · Feneryolu", p:22000000},
+ {t:"Ulus'ta yeni binada 1+1", d:["1+1","75 m²","Yeni bina"], loc:"İstanbul, Beşiktaş · Ulus", p:13000000},
+ {t:"Esenyurt'ta sıfır 3+1, krediye uygun", d:["3+1","145 m²","Sıfır bina"], loc:"İstanbul, Esenyurt · Güzelyurt", p:4299000},
+ {t:"Esenyurt'ta metrobüse 2 dk 2+1", d:["2+1","110 m²","Düz giriş"], loc:"İstanbul, Esenyurt · Turgut Özal", p:3360000},
+ {t:"Bağlarbaşı'nda site içi 2+1", d:["2+1","80 m²","4. kat","Site içi"], loc:"İstanbul, Üsküdar · Muratreis", p:6800000},
+ {t:"Maslak'ta orman manzaralı 3+1", d:["3+1","128 m²","22. kat","Site içi"], loc:"İstanbul, Sarıyer · Maslak", p:18450000},
+ {t:"Ataşehir İçerenköy'de 3+1", d:["3+1","115 m²","3. kat"], loc:"İstanbul, Ataşehir · İçerenköy", p:10200000},
+ {t:"Pendik'te ferah 3+1", d:["3+1","110 m²","2. kat"], loc:"İstanbul, Pendik · Kavakpınar", p:7390000},
+ {t:"Bakırköy'de yeni binada 3+1", d:["3+1","115 m²","4. kat","Yeni bina"], loc:"İstanbul, Bakırköy · Zuhuratbaba", p:17500000},
+ {t:"Çankaya'da site içi 3+1", d:["3+1","130 m²","6. kat","Site içi"], loc:"Ankara, Çankaya · Dodurga", p:9000000},
+ {t:"Eryaman'da 3+1", d:["3+1","125 m²","4. kat"], loc:"Ankara, Etimesgut · Yavuz Selim", p:5680000},
+ {t:"Bostanlı merkezde tadilatlı 2+1", d:["2+1","100 m²","1. kat","Tadilatlı"], loc:"İzmir, Karşıyaka · Bostanlı", p:4950000},
+ {t:"Çeşme'de havuz cepheli rezidans 1+1", d:["1+1","62 m²","2. kat","Havuzlu"], loc:"İzmir, Çeşme · Boyalık", p:9250000},
+ {t:"Konyaaltı'nda lüks sitede 2+1", d:["2+1","100 m²","2. kat","Site içi"], loc:"Antalya, Konyaaltı · Hurma", p:7200000},
+ {t:"Görükle'de kiracılı 1+1", d:["1+1","62 m²","3. kat","Kiracılı"], loc:"Bursa, Nilüfer · Görükle", p:2500000},
+ {t:"Turgutreis'te bahçe katı 2+1", d:["2+1","80 m²","Bahçe katı","Rezidans"], loc:"Muğla, Bodrum · Turgutreis", p:7300000},
+ {t:"İzmit'te deniz manzaralı teraslı 3+1", d:["3+1","254 m²","9. kat","40 m² teras"], loc:"Kocaeli, İzmit · Çayırköy", p:9875000}
+]
+};
+</script>
+<script>
+// Kaynak: arabam.com, 28.11.2026. Her model/yıl için 20–50 ilanın medyan fiyatı ve medyan km'sine en yakın temsilci ilan.
+window.DATA_ARABA = [
+ {t:"Fiat Egea 1.4 Fire Urban Plus", d:["2020","94.000 km","Benzin","Manuel"], loc:"İstanbul, Esenyurt", p:829000},
+ {t:"Renault Clio 1.5 dCi Icon", d:["2019","142.000 km","Dizel"], loc:"İstanbul, Beykoz", p:815000},
+ {t:"Toyota Corolla 1.8 Hybrid Dream", d:["2021","104.000 km","Hibrit","Otomatik"], loc:"İstanbul, Esenyurt", p:1465000},
+ {t:"Volkswagen Passat 1.4 TSI Comfortline", d:["2018","158.000 km","Benzin","Otomatik"], loc:"Kahramanmaraş, Elbistan", p:1645000},
+ {t:"Honda Civic 1.5 VTEC Elegance", d:["2022","80.000 km","Benzin","Otomatik"], loc:"Trabzon, Ortahisar", p:1880000},
+ {t:"BMW 320i First Edition M Sport", d:["2019","135.000 km","Benzin","Otomatik"], loc:"Ankara, Yenimahalle", p:2649950},
+ {t:"Mercedes-Benz C 200 d AMG", d:["2021","132.500 km","Dizel","Otomatik"], loc:"Tekirdağ, Süleymanpaşa", p:3025000},
+ {t:"Tofaş Şahin 5 Vites", d:["1995","127.000 km","Benzin","Manuel"], loc:"Bursa, Osmangazi", p:175000},
+ {t:"Renault Megane 1.2 TCe Icon", d:["2016","167.000 km","Benzin"], loc:"Eskişehir, Tepebaşı", p:1135000},
+ {t:"Hyundai i20 1.4 MPI Jump", d:["2023","70.000 km","Benzin","Otomatik"], loc:"Ankara, Akyurt", p:1289000},
+ {t:"Dacia Duster 1.5 Blue dCi Comfort", d:["2021","157.000 km","Dizel"], loc:"Samsun, Bafra", p:1130000},
+ {t:"Ford Focus 1.5 TDCi Style", d:["2015","215.000 km","Dizel"], loc:"Gaziantep, Şehitkamil", p:965000},
+ {t:"Peugeot 3008 1.5 BlueHDi Active Prime", d:["2023","76.000 km","Dizel","Otomatik"], loc:"Bingöl, Solhan", p:1925000},
+ {t:"Volkswagen Golf 1.5 TSI Comfortline", d:["2020","128.000 km","Benzin","Otomatik"], loc:"Denizli, Sarayköy", p:1535000},
+ {t:"Opel Corsa 1.2 T Edition", d:["2024","55.000 km","Benzin"], loc:"Antalya, Konyaaltı", p:1275000},
+ {t:"Audi A3 Sportback 35 TFSI Dynamic", d:["2020","108.000 km","Benzin","Otomatik"], loc:"Kastamonu, Tosya", p:1810000},
+ {t:"Togg T10X V2 Uzun Menzil", d:["2024","35.000 km","Elektrik"], loc:"Bursa, Yıldırım", p:2195000},
+ {t:"Fiat Linea 1.3 Multijet Active Plus", d:["2012","250.000 km","Dizel"], loc:"İzmir, Menderes", p:465000},
+ {t:"Nissan Qashqai 1.3 DIG-T Sky Pack", d:["2020","118.000 km","Benzin","Otomatik"], loc:"Kocaeli, Gebze", p:1575000},
+ {t:"Volkswagen Polo 1.6 TDI Comfortline", d:["2010","235.000 km","Dizel"], loc:"Antalya, Kepez", p:727000}
+];
+</script>
+<script>
+// Fiyatlar 28.11.2026 tarihinde toplandı.
+// Elektronik: akakce.com'da listelenen satıcıların (Trendyol, Hepsiburada, n11, MediaMarkt vb.) medyan fiyatı.
+// Kıyafet & makyaj: Trendyol arama sonuçlarının medyanı + akakce.com satıcı medyanı birlikte değerlendirildi.
+// Yiyecek: Migros raf fiyatı, akakce.com ile çapraz kontrol.
+window.DATA_URUN = {
+elektronik: [
+ {t:"iPhone 17 256 GB", b:"Apple", d:["Siyah","Türkiye garantili"], p:87500},
+ {t:"Samsung Galaxy S25 256 GB", b:"Samsung", d:["Akıllı telefon"], p:49300},
+ {t:"AirPods Pro 3", b:"Apple", d:["Kablosuz kulaklık","Gürültü engelleme"], p:11800},
+ {t:"Nintendo Switch 2", b:"Nintendo", d:["Oyun konsolu"], p:29500},
+ {t:"MacBook Air M4 13\"", b:"Apple", d:["16 GB RAM","256 GB SSD"], p:90000},
+ {t:"iPad Air M4 11\" 128 GB", b:"Apple", d:["Wi-Fi","Tablet"], p:42200},
+ {t:"Dyson V15 Detect Absolute", b:"Dyson", d:["Şarjlı dikey süpürge"], p:34200},
+ {t:"JBL Flip 7", b:"JBL", d:["Bluetooth hoparlör"], p:5400},
+ {t:"Sony WH-1000XM6", b:"Sony", d:["Kulak üstü kulaklık","Gürültü engelleme"], p:18100},
+ {t:"Kindle Paperwhite 16 GB", b:"Amazon", d:["E-kitap okuyucu","11. nesil"], p:20700},
+ {t:"Xbox Series X 1 TB", b:"Microsoft", d:["Oyun konsolu"], p:72900},
+ {t:"Logitech MX Master 3S", b:"Logitech", d:["Kablosuz mouse"], p:6800},
+ {t:"Xiaomi Redmi Note 14 Pro 256 GB", b:"Xiaomi", d:["8 GB RAM","Akıllı telefon"], p:21000},
+ {t:"Apple Watch SE 3 44 mm", b:"Apple", d:["GPS","Alüminyum kasa"], p:14200},
+ {t:"Philips Airfryer 5000 XXL 7,2 L", b:"Philips", d:["Yağsız fritöz","HD9285"], p:7700},
+ {t:"Samsung 55\" Neo QLED 4K TV", b:"Samsung", d:["55QN70F","140 cm ekran"], p:53000},
+ {t:"GoPro HERO13 Black", b:"GoPro", d:["Aksiyon kamerası"], p:27000},
+ {t:"PlayStation 5 Slim Digital + 2. kol + şarj istasyonu", b:"Sony", d:["825 GB","Paket"], p:59800}
+],
+kiyafet: [
+ {t:"Air Force 1 '07 erkek sneaker", b:"Nike", d:["Beyaz","CW2288-111"], p:5800},
+ {t:"Samba OG sneaker", b:"adidas", d:["Beyaz-siyah"], p:4200},
+ {t:"501 Original erkek kot pantolon", b:"Levi's", d:["Koyu indigo"], p:3400},
+ {t:"1996 Retro Nuptse şişme mont", b:"The North Face", d:["Kaz tüyü","Erkek"], p:16900},
+ {t:"530 spor ayakkabı", b:"New Balance", d:["Beyaz-gümüş"], p:5900},
+ {t:"Old Skool spor ayakkabı", b:"Vans", d:["Siyah-beyaz"], p:2700},
+ {t:"Classic Ultra Mini bot", b:"UGG", d:["İçi kürklü","Kadın","Deri"], p:9900},
+ {t:"Tech Fleece eşofman üstü", b:"Nike", d:["Erkek","Kapüşonlu fermuarlı"], p:6000},
+ {t:"Suede Classic spor ayakkabı", b:"Puma", d:["Siyah","Süet"], p:3300},
+ {t:"Classic Clog terlik", b:"Crocs", d:["Unisex"], p:1800},
+ {t:"Jake skinny erkek jean", b:"Mavi", d:["Skinny fit"], p:1200},
+ {t:"Handball Spezial spor ayakkabı", b:"adidas", d:["Süet"], p:5000},
+ {t:"Dunk Low spor ayakkabı", b:"Nike", d:["Siyah-beyaz","DD1503"], p:4900},
+ {t:"6 Inch Premium su geçirmez bot", b:"Timberland", d:["Nubuk deri","Sarı"], p:8500},
+ {t:"L.12.12 Classic Fit polo tişört", b:"Lacoste", d:["Erkek","Pamuk piké"], p:4500},
+ {t:"Delta Ridge II şişme mont", b:"Columbia", d:["Erkek","Kaz tüyü"], p:11000},
+ {t:"Kadın trençkot", b:"DeFacto", d:["Kemerli","Bej"], p:2000}
+],
+makyaj: [
+ {t:"Lash Sensational Sky High maskara", b:"Maybelline New York", d:["Siyah"], p:450},
+ {t:"Retro Matte ruj — Ruby Woo", b:"M·A·C", d:["Kırmızı","3 g"], p:1400},
+ {t:"Butter Gloss dudak parlatıcısı", b:"NYX Professional Makeup", d:["8 ml"], p:600},
+ {t:"Perfect Coverage fondöten", b:"Flormar", d:["30 ml"], p:500},
+ {t:"Gloss Bomb Universal Lip Luminizer", b:"Fenty Beauty", d:["9 ml"], p:3500},
+ {t:"Double Wear Stay-in-Place fondöten", b:"Estée Lauder", d:["30 ml","SPF 10"], p:2400},
+ {t:"Matte Revolution ruj — Pillow Talk", b:"Charlotte Tilbury", d:["3,5 g"], p:2550},
+ {t:"True Match fondöten", b:"L'Oréal Paris", d:["30 ml"], p:500},
+ {t:"Hoola mat bronzer", b:"Benefit", d:["8 g"], p:3450},
+ {t:"Lash Princess False Lash maskara", b:"essence", d:["Siyah"], p:320},
+ {t:"Addict Lip Glow dudak balmı", b:"Dior", d:["3,2 g"], p:2400},
+ {t:"Almost Lipstick — Black Honey", b:"Clinique", d:["1,9 g"], p:1000},
+ {t:"Radiant Creamy kapatıcı", b:"NARS", d:["6 ml"], p:2950},
+ {t:"Longstay Liquid Matte likit ruj", b:"Golden Rose", d:["5,5 ml"], p:280},
+ {t:"Easy Bake Loose sabitleyici pudra", b:"Huda Beauty", d:["20 g"], p:3400},
+ {t:"Fit Me Matte + Poreless fondöten", b:"Maybelline New York", d:["30 ml"], p:550},
+ {t:"Sheer Up stick ruj", b:"Flormar", d:["Nemlendirici"], p:250},
+ {t:"Super Stay Matte Ink likit ruj", b:"Maybelline New York", d:["5 ml"], p:480}
+],
+yiyecek: [
+ {t:"Nutella kakaolu fındık kreması", b:"Nutella", d:["750 g"], p:285},
+ {t:"Rize Turist çayı", b:"Çaykur", d:["1 kg"], p:450},
+ {t:"Gold çözünebilir kahve (kavanoz)", b:"Nescafé", d:["200 g"], p:975},
+ {t:"Riviera zeytinyağı", b:"Komili", d:["1 L"], p:330},
+ {t:"Spagetti makarna", b:"Filiz", d:["500 g"], p:38},
+ {t:"Çikolatalı gofret", b:"Ülker", d:["36 g"], p:18},
+ {t:"Süt %2,5 yağlı", b:"Pınar", d:["1 L"], p:77.5},
+ {t:"Biskrem kakaolu bisküvi", b:"Ülker", d:["100 g"], p:31.5},
+ {t:"Domates salçası", b:"Tat", d:["830 g"], p:100},
+ {t:"Banada kakaolu fındık kreması", b:"Torku", d:["400 g"], p:163},
+ {t:"Yellow Label demlik poşet çay", b:"Lipton", d:["100'lü"], p:330},
+ {t:"Ayçiçek yağı", b:"Yudum", d:["5 L"], p:600},
+ {t:"Coca-Cola", b:"Coca-Cola", d:["2,5 L","Pet"], p:100},
+ {t:"Kavrulmuş siyah ayçekirdeği", b:"Tadım", d:["180 g"], p:52},
+ {t:"Burçak tam buğdaylı bisküvi", b:"Eti", d:["131 g"], p:30},
+ {t:"Lay's Klasik parti boy cips", b:"Lay's", d:["160 g"], p:90},
+ {t:"Dana kıyma", b:"Kasap reyonu", d:["1 kg"], p:880},
+ {t:"Orta kavrulmuş Türk kahvesi", b:"Kahve Dünyası", d:["100 g"], p:104.5},
+ {t:"Tam yağlı taze kaşar peyniri", b:"Sek", d:["600 g"], p:408},
+ {t:"Doğal kaynak suyu", b:"Erikli", d:["5 L"], p:36.5},
+ {t:"Kaymaksız yoğurt", b:"Sütaş", d:["1 kg"], p:99.5}
+]
+};
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => new Intl.NumberFormat('tr-TR', {maximumFractionDigits: 2}).format(n);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const PREFIX = 'kaclira-tr-';
+
+const CATS = {
+ kiralik:{name:'Kiralık ev', q:'Aylık kirası kaç lira?', src:'emlakjet.com ilanı · ilçe m² medyanına yakın · Kasım 2026'},
+ satilik:{name:'Satılık ev', q:'Satış fiyatı kaç lira?', src:'emlakjet.com ilanı · ilçe m² medyanına yakın · Kasım 2026'},
+ araba:{name:'Satılık araba', q:'Bu araba kaç lira?', src:'arabam.com · aynı model/yıl ilanlarının medyanına yakın · Kasım 2026'},
+ elektronik:{name:'Elektronik', q:'Sence kaç lira?', src:'akakce.com satıcı medyanı (Trendyol, Hepsiburada, n11…) · Kasım 2026'},
+ kiyafet:{name:'Kıyafet', q:'Sence kaç lira?', src:'Trendyol + akakce.com fiyat medyanı · Kasım 2026'},
+ makyaj:{name:'Makyaj', q:'Sence kaç lira?', src:'Trendyol + akakce.com fiyat medyanı · Kasım 2026'},
+ yiyecek:{name:'Yiyecek', q:'Markette kaç lira?', src:'Migros raf fiyatı, akakce.com ile kontrol · Kasım 2026'}
+};
+const POOL = {kiralik:DATA_EV.kiralik, satilik:DATA_EV.satilik, araba:DATA_ARABA, ...DATA_URUN};
+
+const ART = {
+ kiralik:'<path d="M20 52 60 18l40 34v52H20z" fill="#fff" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><rect x="48" y="70" width="24" height="34" fill="#e5242b" stroke="#121110" stroke-width="5"/><circle cx="94" cy="34" r="14" fill="#121110"/><path d="M94 34h16v8" stroke="#121110" stroke-width="6" fill="none"/><circle cx="94" cy="34" r="5" fill="#ffd21f"/>',
+ satilik:'<path d="M18 54 60 20l42 34v50H18z" fill="#fff" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><rect x="30" y="62" width="20" height="18" fill="#bfe3ff" stroke="#121110" stroke-width="4"/><rect x="70" y="62" width="20" height="18" fill="#bfe3ff" stroke="#121110" stroke-width="4"/><rect x="36" y="88" width="48" height="22" rx="3" fill="#e5242b" stroke="#121110" stroke-width="4"/><text x="60" y="104" font-family="Archivo,sans-serif" font-weight="900" font-size="13" fill="#fff" text-anchor="middle">SATILIK</text>',
+ araba:'<path d="M14 78v-12l14-4 14-20h38l18 20 12 4v12z" fill="#e5242b" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><path d="M46 46h14v16H36zM66 46h12l12 16H66z" fill="#bfe3ff" stroke="#121110" stroke-width="4"/><circle cx="38" cy="80" r="11" fill="#121110"/><circle cx="38" cy="80" r="4" fill="#ffd21f"/><circle cx="88" cy="80" r="11" fill="#121110"/><circle cx="88" cy="80" r="4" fill="#ffd21f"/>',
+ elektronik:'<rect x="36" y="14" width="48" height="92" rx="10" fill="#121110"/><rect x="41" y="24" width="38" height="70" rx="4" fill="#bfe3ff"/><circle cx="60" cy="100" r="3" fill="#fff"/><path d="M50 50l8 8 14-16" stroke="#e5242b" stroke-width="6" fill="none" stroke-linecap="round"/>',
+ kiyafet:'<path d="M40 18 22 30l-8 22 16 6 6-12v58h48V46l6 12 16-6-8-22-18-12c-4 8-12 12-20 12s-16-4-20-12z" fill="#e5242b" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><path d="M48 18c3 6 7 8 12 8s9-2 12-8" stroke="#121110" stroke-width="4" fill="none"/>',
+ makyaj:'<rect x="40" y="62" width="40" height="46" rx="4" fill="#121110"/><rect x="44" y="40" width="32" height="26" fill="#d9d9d9" stroke="#121110" stroke-width="4"/><path d="M47 40V22l26-10v28z" fill="#e5242b" stroke="#121110" stroke-width="4" stroke-linejoin="round"/>',
+ yiyecek:'<path d="M18 46h84l-10 58H28z" fill="#fff" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><path d="M36 46 52 18M84 46 68 18" stroke="#121110" stroke-width="5" stroke-linecap="round"/><circle cx="46" cy="40" r="12" fill="#e5242b" stroke="#121110" stroke-width="4"/><rect x="62" y="24" width="18" height="24" rx="3" fill="#ffd21f" stroke="#121110" stroke-width="4"/><path d="M40 66h40M44 82h32" stroke="#121110" stroke-width="4"/>'
+};
+const artSvg = (c, img) => img && /^https:\/\//.test(img) ? `<img src="${esc(img)}" alt="">` : `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[c]||ART.elektronik}</svg>`;
+
+// Puan: tahmin/gerçek oranına göre (videodaki ölçek: %58 fazla → 58, %33 eksik → 61)
+const scoreOf = (g, p) => !(g > 0) ? 0 : Math.max(0, Math.round(100 * Math.exp(-1.19 * Math.abs(Math.log(g / p)))));
+const verdictOf = (g, p) => { if (!(g > 0)) return 'Tahmin yok'; const r = g / p; if (Math.abs(r - 1) < 0.03) return 'Tam isabet!'; if (r > 1.6) return 'Çok yüksek kaldın'; if (r > 1) return 'Biraz yüksek kaldın'; if (r < 0.6) return 'Çok düşük kaldın'; return 'Biraz düşük kaldın'; };
+
+// ---------- yerel durum ----------
+// Oyuncu kimliği sekmeye özel: aynı tarayıcıda iki sekme iki ayrı oyuncu olur, sayfa yenilenince puan korunur
+let me = null; try { me = sessionStorage.getItem('kl-id'); } catch (e) {}
+if (!me) { me = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('kl-id', me); } catch (e) {} }
+let myName = store.get('kl-name') || '';
+let peer = null, isHost = false, roomCode = '', S = null, viewKey = '', guessStr = '', lastSent = null;
+const conns = new Map(); // host: peerId -> {conn, pid}
+let hostConn = null, deadlineLocal = 0;
+
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+const genCode = () => Array.from({length:5}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- giriş ekranı ----------
+function home(){
+ viewKey = 'home';
+ const qc = (new URLSearchParams(location.search).get('oda') || location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+ $('#roominfo').textContent = '';
+ $('#app').innerHTML = `<div class="hero">
+  <div><h1>Gerçek fiyatı en iyi kim bilecek?</h1>
+  <p style="font-size:17px;max-width:52ch">Kiralık ev, satılık ev, araba, elektronik, kıyafet, makyaj ve yiyecek fiyatları. Herkes kendi telefonundan tahmin eder, en yakın olan en çok puanı alır.</p>
+  <div class="panel" style="margin-top:16px">
+   <label for="nm">Adın</label><input id="nm" type="text" maxlength="16" autocomplete="nickname" value="${esc(myName)}" placeholder="ör. Emirhan">
+   <label for="cd">Oda kodu</label><input id="cd" type="text" maxlength="5" autocapitalize="characters" value="${esc(qc)}" placeholder="5 harfli kod" style="text-transform:uppercase;letter-spacing:.15em">
+   <div class="row" style="margin-top:16px"><button id="join">Odaya katıl</button><button id="host" class="main">Yeni oda kur</button></div>
+   <p class="note">Odayı kuran kişinin sekmesi oyun bitene kadar açık kalmalı. Oyun onun tarayıcısında çalışır.</p>
+  </div></div>
+  <svg class="tagart" viewBox="0 0 420 380" aria-hidden="true">
+   <g transform="rotate(-8 210 190)"><path d="M40 90h230l110 100-110 100H40z" fill="#fff" stroke="#121110" stroke-width="8" stroke-linejoin="round"/><circle cx="300" cy="190" r="16" fill="#ffd21f" stroke="#121110" stroke-width="6"/>
+   <text x="70" y="160" font-family="Archivo,sans-serif" font-weight="900" font-size="34" fill="#e5242b">SENCE</text>
+   <text x="66" y="235" font-family="Archivo,sans-serif" font-weight="900" font-size="78" fill="#121110">₺ ???</text>
+   <path d="M70 258h170" stroke="#121110" stroke-width="6" stroke-dasharray="12 10"/></g>
+   <path d="M330 60l14 30 32 4-24 22 6 32-28-16-28 16 6-32-24-22 32-4z" fill="#e5242b" stroke="#121110" stroke-width="6" stroke-linejoin="round"/>
+  </svg></div>`;
+ const name = () => { const v = $('#nm').value.trim().slice(0,16); if (!v) { toast('Önce adını yaz'); $('#nm').focus(); return null; } myName = v; store.set('kl-name', v); return v; };
+ $('#host').onclick = () => { if (name()) startHost(); };
+ $('#join').onclick = () => { if (!name()) return; const c = $('#cd').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if (c.length !== 5) { toast('Oda kodu 5 karakter olmalı'); return; } startGuest(c); };
+}
+
+function connecting(t){ $('#app').innerHTML = `<div class="panel"><h2>${esc(t)}</h2><p class="muted">Bağlantı kuruluyor…</p></div>`; viewKey = 'wait'; }
+const peerOpts = {debug:0};
+
+// ---------- HOST ----------
+function startHost(tries = 0){
+ if (typeof Peer === 'undefined') { toast('Bağlantı kütüphanesi yüklenemedi. İnterneti kontrol edip sayfayı yenile.'); return; }
+ connecting('Oda kuruluyor');
+ roomCode = genCode(); isHost = true;
+ peer = new Peer(PREFIX + roomCode, peerOpts);
+ peer.on('open', () => {
+  S = {phase:'lobby', settings:{cats:Object.keys(CATS), rounds:10, time:25}, players:[{id:me, name:myName, score:0, last:null, on:true, host:true}], round:0, total:0, deck:[], item:null, endsAt:0, guesses:{}, results:[]};
+  broadcast();
+ });
+ peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 4) { peer.destroy(); startHost(tries + 1); } else if (S) toast('Bağlantı sorunu: ' + e.type); else { toast('Oda kurulamadı (' + e.type + ')'); home(); } });
+ peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+ peer.on('connection', conn => {
+  conn.on('data', msg => hostHandle(conn, msg));
+  conn.on('close', () => { const c = conns.get(conn.peer); conns.delete(conn.peer); if (c && S) { const p = S.players.find(x => x.id === c.pid); if (p) p.on = false; broadcast(); } });
+ });
+ setInterval(hostTick, 250);
+}
+function hostHandle(conn, m){
+ if (!m || typeof m !== 'object' || !S) return;
+ if (m.type === 'join') {
+  const pid = String(m.id || '').slice(0, 20), name = String(m.name || 'Oyuncu').slice(0, 16);
+  if (!pid) return;
+  let p = S.players.find(x => x.id === pid);
+  if (!p) { if (S.players.length >= 20) { conn.send({type:'full'}); return; } p = {id:pid, name, score:0, last:null, on:true}; S.players.push(p); }
+  p.on = true; p.name = name; conns.set(conn.peer, {conn, pid});
+  broadcast();
+ } else if (m.type === 'guess') {
+  const c = conns.get(conn.peer); if (!c) return; submitGuess(c.pid, m.value);
+ }
+}
+function submitGuess(pid, v){
+ if (S.phase !== 'guess') return;
+ v = Math.round(Number(v) * 100) / 100; if (!(v > 0) || v > 1e10) return;
+ S.guesses[pid] = v; broadcast();
+ const active = S.players.filter(p => p.on);
+ if (active.every(p => S.guesses[p.id] != null)) reveal();
+}
+function hostTick(){ if (S && S.phase === 'guess' && Date.now() >= S.endsAt) reveal(); }
+function startGame(){
+ const pool = S.settings.cats.flatMap(c => POOL[c].map((it, i) => ({c, i})));
+ if (!pool.length) { toast('En az bir kategori seç'); return; }
+ S.deck = shuffle(pool).slice(0, S.settings.rounds); S.total = S.deck.length; S.round = 0;
+ S.players.forEach(p => { p.score = 0; p.last = null; });
+ nextRound();
+}
+function nextRound(){
+ if (S.round >= S.total) { S.phase = 'final'; broadcast(); return; }
+ const {c, i} = S.deck[S.round]; S.item = {...POOL[c][i], c}; S.round++;
+ S.guesses = {}; S.results = []; S.phase = 'guess'; S.endsAt = Date.now() + S.settings.time * 1000;
+ S.players.forEach(p => p.last = null);
+ broadcast();
+}
+function reveal(){
+ if (S.phase !== 'guess') return;
+ const p = S.item.p;
+ S.results = S.players.map(pl => { const g = S.guesses[pl.id]; const sc = scoreOf(g, p); pl.score += sc; pl.last = sc; return {id:pl.id, g:g ?? null, sc}; }).sort((a, b) => b.sc - a.sc);
+ S.phase = 'reveal'; broadcast();
+}
+function publicState(){
+ const pub = {phase:S.phase, settings:S.settings, players:S.players.map(({id,name,score,last,on,host}) => ({id,name,score,last,on,host})), round:S.round, total:S.total, code:roomCode};
+ if (S.phase === 'guess') { const {p, ...rest} = S.item; pub.item = rest; pub.endsIn = Math.max(0, S.endsAt - Date.now()); pub.guessed = Object.keys(S.guesses); }
+ if (S.phase === 'reveal') { pub.item = S.item; pub.results = S.results; }
+ return pub;
+}
+function broadcast(){
+ const pub = publicState();
+ for (const {conn} of conns.values()) { try { if (conn.open) conn.send({type:'state', s:pub}); } catch (e) {} }
+ apply(pub);
+}
+
+// ---------- GUEST ----------
+function startGuest(code, tries = 0){
+ if (typeof Peer === 'undefined') { toast('Bağlantı kütüphanesi yüklenemedi. İnterneti kontrol edip sayfayı yenile.'); return; }
+ connecting('Odaya bağlanılıyor'); isHost = false; roomCode = code;
+ if (peer) { try { peer.destroy(); } catch (e) {} }
+ peer = new Peer(peerOpts);
+ let opened = false;
+ const fail = msg => { if (!opened) { toast(msg); home(); } };
+ const to = setTimeout(() => fail('Oda bulunamadı. Kodu kontrol et.'), 12000);
+ peer.on('open', () => {
+  hostConn = peer.connect(PREFIX + code, {reliable:true});
+  hostConn.on('open', () => { opened = true; clearTimeout(to); hostConn.send({type:'join', id:me, name:myName}); });
+  hostConn.on('data', m => { if (m && m.type === 'state') apply(m.s); else if (m && m.type === 'full') { toast('Oda dolu'); home(); } });
+  hostConn.on('close', () => { if (opened) lost(); });
+ });
+ peer.on('error', e => { clearTimeout(to); if (e.type === 'peer-unavailable') fail('Oda bulunamadı. Kodu kontrol et.'); else if (!opened) fail('Bağlanılamadı (' + e.type + ')'); });
+}
+function lost(){
+ viewKey = 'lost';
+ $('#app').innerHTML = `<div class="panel"><h2>Bağlantı koptu</h2><p>Oda sahibinin sekmesi kapanmış ya da internet gitmiş olabilir. Puanın korunur, tekrar bağlanabilirsin.</p><div class="row"><button class="main" id="re">Tekrar bağlan</button><button id="hm">Ana sayfa</button></div></div>`;
+ $('#re').onclick = () => startGuest(roomCode); $('#hm').onclick = home;
+}
+function send(m){ if (isHost) { if (m.type === 'guess') submitGuess(me, m.value); } else if (hostConn && hostConn.open) hostConn.send(m); }
+
+// ---------- ekranlar ----------
+function apply(s){
+ const prev = S && !isHost ? S : null;
+ if (!isHost) S = s;
+ if (s.phase === 'guess') deadlineLocal = Date.now() + s.endsIn;
+ $('#roominfo').innerHTML = `Oda: <b>${esc(roomCode)}</b>`;
+ const key = s.phase + ':' + s.round;
+ if (key !== viewKey) { viewKey = key; build(s); }
+ update(s);
+}
+function players(s, mode){
+ const arr = s.players.slice().sort((a, b) => b.score - a.score);
+ return arr.map((p, i) => {
+  let sub = '';
+  if (mode === 'guess') sub = (s.guessed || []).includes(p.id) ? '<span class="ok">Tahmin verdi ✓</span>' : (p.on ? 'düşünüyor…' : 'çevrimdışı');
+  else if (mode === 'reveal') { const r = (s.results || []).find(x => x.id === p.id); sub = r && r.g != null ? '₺' + fmt(r.g) + ' · +' + r.sc : 'tahmin yok · +0'; }
+  else if (mode === 'final') sub = 'toplam puan'; else sub = p.on ? 'hazır' : 'çevrimdışı';
+  return `<li class="${p.id === me ? 'me' : ''}"><span class="n">${i + 1}</span><span class="nm">${esc(p.name)}${p.host ? '<span class="tagh">HOST</span>' : ''}<br><span class="sub">${sub}</span></span><span class="sc">${mode === 'lobby' ? '' : fmt(p.score)}</span></li>`;
+ }).join('');
+}
+function itemBlock(s){
+ const it = s.item, c = CATS[it.c];
+ return `<div class="item"><div class="art">${artSvg(it.c, it.img)}</div><div>
+  <span class="cat">${esc(c.name)}</span>
+  <h2>${esc(it.t)}</h2>
+  <div class="muted" style="font-weight:700">${esc(it.b || it.loc || '')}</div>
+  <div class="dets">${(it.d || []).map(x => `<span>${esc(x)}</span>`).join('')}</div></div></div>`;
+}
+function build(s){
+ const app = $('#app');
+ if (s.phase === 'lobby') {
+  const link = location.origin + location.pathname + '?oda=' + roomCode;
+  app.innerHTML = `<div class="grid game"><div class="panel">
+   <div class="row" style="align-items:flex-end"><div><label style="margin-top:0">Oda kodu</label><span class="code">${esc(roomCode)}</span></div><div style="flex:0 1 auto"><button id="cp">Davet linkini kopyala</button></div></div>
+   <p class="muted" style="word-break:break-all">${esc(link)}</p>
+   <div id="sett"></div></div>
+   <div class="panel"><h2>Oyuncular <span class="muted" id="pc"></span></h2><ul class="plist" id="pl"></ul></div></div>`;
+  $('#cp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => toast('Link kopyalandı'), () => toast(link)); };
+ } else if (s.phase === 'guess') {
+  guessStr = ''; lastSent = null;
+  app.innerHTML = `<div class="grid game"><div class="panel">
+   <div class="muted" style="font-weight:800">Tur ${s.round} / ${s.total}</div>
+   ${itemBlock(s)}
+   <div class="timer"><i id="tb"></i></div><div class="muted" id="tl" style="text-align:right;font-weight:700"></div>
+   <label style="margin-top:6px">${esc(CATS[s.item.c].q)}</label>
+   <div class="disp" id="disp" aria-live="polite">₺ 0</div>
+   <div class="pad" id="pad">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'Sil' : k}">${k}</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><button id="clr">Temizle</button><button id="go" class="main">Tahminimi gönder</button></div>
+   <p class="muted" id="sent"></p></div>
+   <div class="panel"><h2>Skorlar</h2><ul class="plist" id="pl"></ul></div></div>`;
+  const draw = () => { $('#disp').textContent = '₺ ' + (guessStr ? fmt(+guessStr) : '0'); };
+  const key = k => { if (k === '⌫') guessStr = guessStr.slice(0, -1); else if ((guessStr + k).length <= 11) guessStr = (guessStr + k).replace(/^0+/, ''); draw(); };
+  $('#pad').onclick = e => { const b = e.target.closest('button'); if (b) key(b.dataset.k); };
+  $('#clr').onclick = () => { guessStr = ''; draw(); };
+  $('#go').onclick = () => { if (!guessStr) { toast('Önce bir rakam gir'); return; } lastSent = +guessStr; send({type:'guess', value:lastSent}); $('#sent').textContent = 'Gönderildi: ₺' + fmt(lastSent) + '. Değiştirmek istersen yeni rakam girip tekrar gönder. Herkes tahmin verince fiyat açılır.'; };
+ } else if (s.phase === 'reveal') {
+  const it = s.item, mine = (s.results || []).find(r => r.id === me), g = mine ? mine.g : null;
+  const diff = g != null ? g - it.p : null;
+  app.innerHTML = `<div class="grid game"><div class="panel">
+   <div class="muted" style="font-weight:800">Tur ${s.round} / ${s.total}</div>
+   ${itemBlock(s)}
+   <div style="margin-top:18px"><label style="margin:0">Gerçek fiyat${it.c === 'kiralik' ? ' (aylık)' : ''}</label><div class="price pop">₺${fmt(it.p)}</div></div>
+   <div class="stats"><div><small>Tahminin</small><b>${g != null ? '₺' + fmt(g) : '—'}</b></div><div><small>Fark</small><b>${diff != null ? (diff > 0 ? '+' : '−') + '₺' + fmt(Math.abs(diff)) : '—'}</b></div><div><small>Yakınlık</small><b>${mine ? mine.sc : 0} / 100</b></div></div>
+   <span class="verdict">${esc(verdictOf(g, it.p))}</span>
+   <p class="note">Kaynak: ${esc(CATS[it.c].src)}</p>
+   <div class="row" style="margin-top:12px">${isHost ? `<button id="nx" class="main">${s.round >= s.total ? 'Final sıralamasını gör' : 'Sonraki ürün'}</button>` : '<p class="muted">Oda sahibi devam edecek…</p>'}</div></div>
+   <div class="panel"><h2>Tur skorları</h2><ul class="plist" id="pl"></ul></div></div>`;
+  if (isHost) $('#nx').onclick = nextRound;
+ } else if (s.phase === 'final') {
+  const top = s.players.slice().sort((a, b) => b.score - a.score);
+  const pod = [top[1], top[0], top[2]].map((p, i) => p ? `<div class="p${[2,1,3][i]}">${[2,1,3][i]}.<b>${esc(p.name)}</b>${fmt(p.score)} puan</div>` : '<div style="visibility:hidden"></div>').join('');
+  app.innerHTML = `<div class="grid"><div class="panel"><h1>Final sıralaması</h1><div class="podium">${pod}</div>
+   <ul class="plist" id="pl"></ul>
+   <div class="row" style="margin-top:16px">${isHost ? '<button id="again" class="main">Lobiye dön, yeni oyun</button>' : '<p class="muted">Oda sahibi yeni oyun başlatabilir.</p>'}</div></div></div>`;
+  if (isHost) $('#again').onclick = () => { S.phase = 'lobby'; broadcast(); };
+ }
+}
+function settings(s){
+ const st = s.settings, dis = isHost ? '' : 'disabled';
+ const n = st.cats.reduce((a, c) => a + POOL[c].length, 0);
+ return `<label>Kategoriler</label><div class="chips">${Object.entries(CATS).map(([k, c]) => `<button class="chip" data-cat="${k}" aria-pressed="${st.cats.includes(k)}" ${dis}>${esc(c.name)} <span class="muted">${POOL[k].length}</span></button>`).join('')}</div>
+  <label>Kaç tur?</label><div class="chips">${[5,10,15,20,25,30].map(r => `<button class="chip" data-r="${r}" aria-pressed="${st.rounds === r}" ${dis}>${r}</button>`).join('')}</div>
+  <label for="tm">Tur süresi: <span id="tmv">${st.time}</span> sn</label><input id="tm" type="range" min="10" max="60" step="5" value="${st.time}" ${dis} style="width:100%;accent-color:#e5242b">
+  <p class="muted">Seçili havuzda ${n} ürün var. Süre bitince tahmin girmeyen 0 puan alır. Puan, tahminin gerçek fiyata oranına göre 0–100 arası verilir.</p>
+  ${isHost ? `<button id="st" class="main" style="width:100%;margin-top:6px">Oyunu başlat</button>` : '<p style="font-weight:700">Oda sahibinin oyunu başlatması bekleniyor…</p>'}`;
+}
+function update(s){
+ const pl = $('#pl'); if (pl) pl.innerHTML = players(s, s.phase === 'reveal' ? 'reveal' : s.phase === 'guess' ? 'guess' : s.phase === 'final' ? 'final' : 'lobby');
+ if (s.phase === 'lobby') {
+  $('#pc').textContent = s.players.filter(p => p.on).length + ' kişi';
+  const box = $('#sett'); box.innerHTML = settings(s);
+  if (isHost) {
+   box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const k = b.dataset.cat, c = S.settings.cats; S.settings.cats = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; broadcast(); });
+   box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.settings.rounds = +b.dataset.r; broadcast(); });
+   const tm = $('#tm'); tm.oninput = () => { $('#tmv').textContent = tm.value; }; tm.onchange = () => { S.settings.time = +tm.value; broadcast(); };
+   $('#st').onclick = startGame;
+  }
+ }
+}
+setInterval(() => {
+ if (!S || S.phase !== 'guess' || !$('#tb')) return;
+ const left = Math.max(0, deadlineLocal - Date.now()), tot = S.settings.time * 1000;
+ $('#tb').style.width = (100 * left / tot) + '%';
+ $('#tl').textContent = Math.ceil(left / 1000) + ' sn';
+}, 200);
+document.addEventListener('keydown', e => {
+ if (!S || S.phase !== 'guess' || !$('#pad') || e.target.tagName === 'INPUT') return;
+ if (/^[0-9]$/.test(e.key)) $(`#pad [data-k="${e.key}"]`).click();
+ else if (e.key === 'Backspace') $('#pad [data-k="⌫"]').click();
+ else if (e.key === 'Enter') $('#go').click();
+});
+window.addEventListener('beforeunload', e => { if (isHost && S && S.phase !== 'lobby') { e.preventDefault(); e.returnValue = ''; } });
+home();
+}
+</script>
+</body>
+</html>
