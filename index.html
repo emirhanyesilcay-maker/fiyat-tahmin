@@ -52,9 +52,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tagh{font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
 .ok{color:var(--ok);font-weight:800}
 .item{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
-@media(min-width:620px){.item{grid-template-columns:200px minmax(0,1fr)}}
+@media(min-width:620px){.item{grid-template-columns:240px minmax(0,1fr)}.item.wide{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .art{aspect-ratio:1;max-height:42vw;background:var(--tag);border:3px solid var(--line);border-radius:16px;display:grid;place-items:center;overflow:hidden;max-width:220px;width:100%;margin:0 auto}
-.art svg{width:78%;height:78%}.art img{width:100%;height:100%;object-fit:contain;background:#fff}
+.art{position:relative}.art svg{width:78%;height:78%}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:8px}
+.cap{position:absolute;left:8px;bottom:8px;background:rgba(18,17,16,.8);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
+.art.photo{aspect-ratio:4/3;max-width:none;max-height:none}.art.photo img{object-fit:cover;padding:0}
 .cat{display:inline-block;font-weight:800;font-size:13px;background:var(--ink);color:var(--card);border-radius:999px;padding:3px 10px;margin-bottom:8px}
 .dets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .dets span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;font-weight:700;font-size:14px;white-space:nowrap}
@@ -110,7 +112,7 @@ kiralik: [
  {t:"Keçiören'de cadde üstü 3+1", d:["3+1","120 m²","4. kat"], loc:"Ankara, Keçiören · Hisar", p:26500},
  {t:"Mavişehir'de deniz manzaralı 4+1", d:["4+1","200 m²","14. kat","Deniz manzarası"], loc:"İzmir, Karşıyaka · Mavişehir", p:76000},
  {t:"Bornova merkezde eşyalı 1+1", d:["1+1","70 m²","Eşyalı"], loc:"İzmir, Bornova · Erzene", p:27500},
- {t:"Antalya merkezde ebeveyn banyolu 3+1", d:["3+1","120 m²","6. kat"], loc:"Antalya, Muratpaşa · Güvenlik", p:45000},
+ {t:"Antalya merkezde ayrı mutfaklı geniş 2+1", d:["2+1","120 m²","2. kat","Ayrı mutfak"], loc:"Antalya, Muratpaşa · Meydankavağı", p:45000},
  {t:"Nilüfer'de havuzlu sitede 2+1", d:["2+1","100 m²","1. kat","Havuz, kapalı otopark"], loc:"Bursa, Nilüfer · Dumlupınar", p:26000},
  {t:"Eskişehir'de öğrenci bölgesinde eşyalı 1+1", d:["1+1","48 m²","1. kat","Eşyalı"], loc:"Eskişehir, Tepebaşı · Şirintepe", p:11000},
  {t:"Trabzon Beşirli'de 3+1", d:["3+1","150 m²","1. kat"], loc:"Trabzon, Ortahisar · Beşirli", p:25000}
@@ -253,6 +255,141 @@ yiyecek: [
 };
 </script>
 <script>
+// Görseller: ürünler akakce.com / Migros; arabalar ve semtler Wikimedia Commons (serbest lisanslı)
+window.IMG = {
+"Kadıköy Feneryolu'nda site içi 4+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Istanbul_asv2021-11_img53_Feneryolu_station.jpg/960px-Istanbul_asv2021-11_img53_Feneryolu_station.jpg",
+"Kazasker'de balkonlu 2+1": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Kadikoy_4img.jpg",
+"Fikirtepe'de yeni projede 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/G%C3%B6ztepe_E-5.jpg/960px-G%C3%B6ztepe_E-5.jpg",
+"Beşiktaş Cihannüma'da ferah 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Be%C5%9Fikta%C5%9F_District_Collage.jpg/960px-Be%C5%9Fikta%C5%9F_District_Collage.jpg",
+"Dikilitaş'ta yeni binada dubleks 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Be%C5%9Fikta%C5%9F_Dikilita%C5%9F.jpg/960px-Be%C5%9Fikta%C5%9F_Dikilita%C5%9F.jpg",
+"Esenyurt'ta metrobüse yakın 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG/960px-Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG",
+"Esenyurt'ta rezidansta eşyalı 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG/960px-Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG",
+"Üsküdar merkeze yakın yenilenmiş 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/%C3%9Csk%C3%BCdar_colleage.png/960px-%C3%9Csk%C3%BCdar_colleage.png",
+"Maslak'ta orman manzaralı site dairesi": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Maslak_Skyline.JPG/960px-Maslak_Skyline.JPG",
+"Ataşehir Esatpaşa'da havuzlu site 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/East_Atasehir_20180613.jpg/960px-East_Atasehir_20180613.jpg",
+"Şişli'de metroya yakın eşyalı 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/%C4%B0stanbul_view_from_%C4%B0stanbul_Sapphire_observation_deck_Aug_2014%2C_p12.JPG/960px-%C4%B0stanbul_view_from_%C4%B0stanbul_Sapphire_observation_deck_Aug_2014%2C_p12.JPG",
+"Beylikdüzü'nde geniş 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Beylikd%C3%BCz%C3%BC_Sahil_K%C4%B1sa_Katl%C4%B1_Evler%2C_May%C4%B1s_2014.JPG/960px-Beylikd%C3%BCz%C3%BC_Sahil_K%C4%B1sa_Katl%C4%B1_Evler%2C_May%C4%B1s_2014.JPG",
+"Çankaya Çiğdem'de manzaralı 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Ankara_asv2021-10_img70_K%C4%B1z%C4%B1lay_Square.jpg/960px-Ankara_asv2021-10_img70_K%C4%B1z%C4%B1lay_Square.jpg",
+"Keçiören'de cadde üstü 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/A_view_of_the_Ke%C3%A7i%C3%B6ren.JPG/960px-A_view_of_the_Ke%C3%A7i%C3%B6ren.JPG",
+"Mavişehir'de deniz manzaralı 4+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Mavisehir_tram.jpg/960px-Mavisehir_tram.jpg",
+"Bornova merkezde eşyalı 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Bornova.jpg/960px-Bornova.jpg",
+"Nilüfer'de havuzlu sitede 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Nil%C3%BCfer_kanak_k%C3%B6pr%C3%BCs%C3%BC.jpg/960px-Nil%C3%BCfer_kanak_k%C3%B6pr%C3%BCs%C3%BC.jpg",
+"Eskişehir'de öğrenci bölgesinde eşyalı 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Tepebasi_Belediyesi_Hizmet_Binasi.jpg/960px-Tepebasi_Belediyesi_Hizmet_Binasi.jpg",
+"Trabzon Beşirli'de 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Trabzon_view_from_K%C4%B1zlar_Manast%C4%B1r%C4%B1_4839.jpg/960px-Trabzon_view_from_K%C4%B1zlar_Manast%C4%B1r%C4%B1_4839.jpg",
+"iPhone 17 256 GB": "https://cdn.akakce.com/z/apple/iphone-17-256-gb-siyah.jpg",
+"Samsung Galaxy S25 256 GB": "https://cdn.akakce.com/z/samsung/samsung-galaxy-s25-fe.jpg",
+"AirPods Pro 3": "https://cdn.akakce.com/z/apple/airpods-pro-3-nesil.jpg",
+"Nintendo Switch 2": "https://cdn.akakce.com/z/nintendo/2-oyun-konsolu.jpg",
+"MacBook Air M4 13\"": "https://cdn.akakce.com/z/apple/macbook-air-m4-16-gb-256-gb-ssd-13-6-notebook.jpg",
+"iPad Air M4 11\" 128 GB": "https://cdn.akakce.com/z/apple/ipad-air-m4-wi-fi-128-gb-11.jpg",
+"Dyson V15 Detect Absolute": "https://cdn.akakce.com/z/dyson/dyson-v15-detect-absolute-kablosuz-supurge.jpg",
+"JBL Flip 7": "https://cdn.akakce.com/z/jbl/jbl-flip-7.jpg",
+"Sony WH-1000XM6": "https://cdn.akakce.com/z/sony/sony-wh-1000xm6-kulak-ustu.jpg",
+"Kindle Paperwhite 16 GB": "https://cdn.akakce.com/z/amazon/amazon-kindle-paperwhite-12-nesil-reklamsiz-16-gb-7.jpg",
+"Xbox Series X 1 TB": "https://cdn.akakce.com/z/microsoft/x-siyah-1-tb-ssd-oyun-konsolu.jpg",
+"Logitech MX Master 3S": "https://iis-akakce.akamaized.net/p.x?https%3a%2f%2fn11scdn.akamaized.net%2fa1%2f1024%2f10%2f31%2f38%2f23%2fIMG-5517671625794223241.jpg",
+"Xiaomi Redmi Note 14 Pro 256 GB": "https://cdn.akakce.com/z/xiaomi/xiaomi-redmi-note-14-pro.jpg",
+"Apple Watch SE 3 44 mm": "https://cdn.akakce.com/z/apple/apple-watch-se-3-gps-44mm-gece-yarisi-aluminyum-kasa-ve-gece-yarisi-spor-kordon.jpg",
+"Philips Airfryer 5000 XXL 7,2 L": "https://cdn.akakce.com/z/philips/philips-airfryer-hd9285-96-5000-serisi-xxl-connected-7-2-lt-yagsiz.jpg",
+"Samsung 55\" Neo QLED 4K TV": "https://cdn.akakce.com/z/samsung/samsung-55qn70f-4k-ultra-hd-55-140-ekran-uydu-alicili-smart-neo-qled-tv.jpg",
+"GoPro HERO13 Black": "https://cdn.akakce.com/z/gopro/gopro-hero-13-black.jpg",
+"PlayStation 5 Slim Digital + 2. kol + şarj istasyonu": "https://iis-akakce.akamaized.net/p.x?https%3a%2f%2fimg.pzrmcdn.com%2fasset%2f8973458406552%2fimages%2fplaystation5slimdigital825gbarjstasyonu2siyahdualsensethalatgarantili-1ea3cd5b6-311c-4b31-1852-08de1137a51d.jpg",
+"Air Force 1 '07 erkek sneaker": "https://cdn.akakce.com/z/nike/nike-air-force-1-07-cw2288-111-beyaz-erkek.jpg",
+"Samba OG sneaker": "https://cdn.akakce.com/z/adidas/adidas-samba-og-beyaz-siyah-erkek-b75806.jpg",
+"501 Original erkek kot pantolon": "https://cdn.akakce.com/z/levis/levis-501-original-a7735-0015-lacivert-erkek-kot.jpg",
+"1996 Retro Nuptse şişme mont": "https://cdn.akakce.com/z/the-north-face/the-north-face-1996-retro-nuptse-kaz-tuyu-erkek-sisme-mont.jpg",
+"530 spor ayakkabı": "https://cdn.akakce.com/z/new-balance/new-balance-530-unisex.jpg",
+"Old Skool spor ayakkabı": "https://cdn.akakce.com/z/vans/vans-old-skool-unisex-ayakkabi-vn000d3hy281-siyah-beyaz.jpg",
+"Classic Ultra Mini bot": "https://cdn.akakce.com/z/ugg/ugg-w-classic-hakiki-deri-ultra-mini-bot.jpg",
+"Tech Fleece eşofman üstü": "https://cdn.akakce.com/z/nike/nike-tech-fleece-hv0949-451-lacivert-erkek.jpg",
+"Suede Classic spor ayakkabı": "https://cdn.akakce.com/z/puma/puma-suede-classic-399781-01-siyah.jpg",
+"Classic Clog terlik": "https://cdn.akakce.com/z/crocs/crocs-erkek-haki-classic-10001.jpg",
+"Jake skinny erkek jean": "https://cdn.akakce.com/z/mavi/mavi-jake-mavi-black-00422-27245-gece-mavisi-erkek-skinny-jean.jpg",
+"Handball Spezial spor ayakkabı": "https://cdn.akakce.com/z/adidas/adidas-handball-spezial-if6490-kahverengi-kadin.jpg",
+"6 Inch Premium su geçirmez bot": "https://iis-akakce.akamaized.net/p.x?https%3a%2f%2fimage01.idefix.com%2fresize%2f500%2f500%2fproduct%2f18867773%2ftimberland-premium-6-in-waterproff-boot-rust-nubuck-hakiki-deri-su-gecirmez-erkek-bot-tarcin-6970c2e35b3e0.jpg%3fproductpriceid%3d23628974",
+"L.12.12 Classic Fit polo tişört": "https://iis-akakce.akamaized.net/p.x?https%3a%2f%2fimage01.idefix.com%2fresize%2f500%2f500%2fproduct%2f20609440%2flacoste-l1212-erkek-polo-tisort-699d5f11d700a.jpg%3fproductpriceid%3d32294933",
+"Delta Ridge II şişme mont": "https://cdn.akakce.com/z/columbia/columbia-delta-ridge-down-erkek-mont-wo0955.jpg",
+"Kadın trençkot": "https://iis-akakce.akamaized.net/p.x?https%3a%2f%2fm.media-amazon.com%2fimages%2fI%2f31dyfPSn0FL._SL500_.jpg",
+"Lash Sensational Sky High maskara": "https://cdn.akakce.com/z/maybelline/maybelline-lash-sensational-sky-high-black.jpg",
+"Butter Gloss dudak parlatıcısı": "https://cdn.akakce.com/z/nyx/nyx-professional-makeup-butter-gloss-bling-isiltili.jpg",
+"Perfect Coverage fondöten": "https://cdn.akakce.com/z/flormar/flormar-perfect-coverage-105-porcelain-ivory.jpg",
+"Gloss Bomb Universal Lip Luminizer": "https://cdn.akakce.com/z/fenty/fenty-beauty-gloss-bomb-universal-lip-luminizer.jpg",
+"Double Wear Stay-in-Place fondöten": "https://cdn.akakce.com/z/estee-lauder/estee-lauder-double-wear-stay-in-place-spf-10-15-ml-likit.jpg",
+"Matte Revolution ruj — Pillow Talk": "https://cdn.akakce.com/z/charlotte-tilbury/charlotte-tilbury-hollywood-beauty-icon-matte-revolution-mark-of-a-kiss-stick.jpg",
+"True Match fondöten": "https://cdn.akakce.com/z/loreal-paris/loreal-paris-true-match-bakim-yapan.jpg",
+"Hoola mat bronzer": "https://cdn.akakce.com/z/benefit/benefit-cosmetics-hoola-mat.jpg",
+"Lash Princess False Lash maskara": "https://cdn.akakce.com/essence/essence-lash-princess-hacim-arttirma-efektli-waterproof-black-z.jpg",
+"Addict Lip Glow dudak balmı": "https://cdn.akakce.com/z/dior/dior-addict-glow-012-rosewood-dudak-yagi.jpg",
+"Almost Lipstick — Black Honey": "https://cdn.akakce.com/z/clinique/clinique-almost-lipstick-black-honey.jpg",
+"Radiant Creamy kapatıcı": "https://cdn.akakce.com/z/nars/nars-radiant-creamy-concealer.jpg",
+"Longstay Liquid Matte likit ruj": "https://cdn.akakce.com/z/golden-rose/golden-rose-longstay-liquid-matte-lipstick-16.jpg",
+"Easy Bake Loose sabitleyici pudra": "https://cdn.akakce.com/z/huda-beauty/huda-beauty-easy-bake-loose-mini-6-gr-cherry-blos-sabitleyici.jpg",
+"Fit Me Matte + Poreless fondöten": "https://iis-akakce.akamaized.net/p.x?%2f%2fm.media-amazon.com%2fimages%2fI%2f31GcgMJn65L._SL500_.jpg",
+"Sheer Up stick ruj": "https://cdn.akakce.com/z/flormar/flormar-sheer-up-parlak-bitisli-nemlendirici-009-baby-girl.jpg",
+"Super Stay Matte Ink likit ruj": "https://cdn.akakce.com/z/maybelline/maybelline-super-stay-matte-ink-liquid-lipstick-65-seductress.jpg",
+"Nutella kakaolu fındık kreması": "https://images.migrosone.com/sanalmarket/product/07155709/7155709_1-780dc4.jpg",
+"Rize Turist çayı": "https://images.migrosone.com/sanalmarket/product/03111303/03111303_1-c02541.jpg",
+"Gold çözünebilir kahve (kavanoz)": "https://images.migrosone.com/sanalmarket/product/03231302/3231302_1-40ea16.jpg",
+"Riviera zeytinyağı": "https://images.migrosone.com/sanalmarket/product/04131401/4131401-76244e.jpg",
+"Spagetti makarna": "https://images.migrosone.com/sanalmarket/product/05030356/5030356_1-0bc997.png",
+"Çikolatalı gofret": "https://images.migrosone.com/sanalmarket/product/07167716/7167716-c711c5.jpg",
+"Süt %2,5 yağlı": "https://images.migrosone.com/sanalmarket/product/11010198/11010198_1-c52501.jpg",
+"Biskrem kakaolu bisküvi": "https://images.migrosone.com/sanalmarket/product/07011113/07011113-addd01.jpg",
+"Domates salçası": "https://images.migrosone.com/sanalmarket/product/09010009/9010009-a31efb.jpg",
+"Banada kakaolu fındık kreması": "https://images.migrosone.com/sanalmarket/product/07155782/07155782_1-42bedb.jpg",
+"Yellow Label demlik poşet çay": "https://images.migrosone.com/sanalmarket/product/03113404/3113404_1-918f20.jpg",
+"Ayçiçek yağı": "https://images.migrosone.com/sanalmarket/product/04110087/4110087_1-fe51fd.jpg",
+"Coca-Cola": "https://images.migrosone.com/sanalmarket/product/08019163/8019163_1-e4ebee.jpg",
+"Kavrulmuş siyah ayçekirdeği": "https://images.migrosone.com/sanalmarket/product/08089819/8089819-5f54d6.jpg",
+"Burçak tam buğdaylı bisküvi": "https://images.migrosone.com/sanalmarket/product/07010112/07010112-3c6818.jpg",
+"Lay's Klasik parti boy cips": "https://images.migrosone.com/sanalmarket/product/05080146/5080146_1-5c864b.jpg",
+"Dana kıyma": "https://images.migrosone.com/sanalmarket/product/25010073/25010073_1-6042ef.jpg",
+"Orta kavrulmuş Türk kahvesi": "https://images.migrosone.com/sanalmarket/product/03210008/03210008_1-865634.jpg",
+"Tam yağlı taze kaşar peyniri": "https://images.migrosone.com/sanalmarket/product/10103546/10103546_1-4d73dd.jpg",
+"Doğal kaynak suyu": "https://images.migrosone.com/sanalmarket/product/08062203/08062203_1-895e5f.jpg",
+"Kaymaksız yoğurt": "https://images.migrosone.com/sanalmarket/product/12500380/12500380-e81483.jpg",
+"Antalya merkezde ayrı mutfaklı geniş 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Kalei%C3%A7i_g%C3%B6r%C3%BCn%C3%BCm%C3%BC.JPG/960px-Kalei%C3%A7i_g%C3%B6r%C3%BCn%C3%BCm%C3%BC.JPG",
+"Fiat Egea 1.4 Fire Urban Plus": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0412.jpg/960px-Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0412.jpg",
+"Renault Clio 1.5 dCi Icon": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Renault_Clio_IV_RS_%28front%29.JPG/960px-Renault_Clio_IV_RS_%28front%29.JPG",
+"Toyota Corolla 1.8 Hybrid Dream": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/2018_Toyota_Corolla_%28MZEA12R%29_Ascent_Sport_hatchback_%282018-11-02%29_01.jpg/960px-2018_Toyota_Corolla_%28MZEA12R%29_Ascent_Sport_hatchback_%282018-11-02%29_01.jpg",
+"Volkswagen Passat 1.4 TSI Comfortline": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/2017_Volkswagen_Passat_SE_Business_TDi_BM_2.0.jpg/960px-2017_Volkswagen_Passat_SE_Business_TDi_BM_2.0.jpg",
+"Honda Civic 1.5 VTEC Elegance": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/2022_Honda_Civic_Touring_in_Lunar_Silver_Metallic%2C_Front_Left%2C_05-10-2022.jpg/960px-2022_Honda_Civic_Touring_in_Lunar_Silver_Metallic%2C_Front_Left%2C_05-10-2022.jpg",
+"BMW 320i First Edition M Sport": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/2019_BMW_318d_SE_Automatic_2.0_Front.jpg/960px-2019_BMW_318d_SE_Automatic_2.0_Front.jpg",
+"Mercedes-Benz C 200 d AMG": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Mercedes-Benz_W206_IMG_5796.jpg/960px-Mercedes-Benz_W206_IMG_5796.jpg",
+"Tofaş Şahin 5 Vites": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Tofa%C5%9F_%C5%9Eahin.jpg/960px-Tofa%C5%9F_%C5%9Eahin.jpg",
+"Renault Megane 1.2 TCe Icon": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/2017_Renault_Megane_Dynamique_S_NAV_DC_1.5_Front.jpg/960px-2017_Renault_Megane_Dynamique_S_NAV_DC_1.5_Front.jpg",
+"Hyundai i20 1.4 MPI Jump": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg/960px-Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg",
+"Dacia Duster 1.5 Blue dCi Comfort": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Dacia_Duster_Mk2_-_Front_View.jpg/960px-Dacia_Duster_Mk2_-_Front_View.jpg",
+"Ford Focus 1.5 TDCi Style": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Ford_Focus_Trend_%28III%29_%E2%80%93_Frontansicht%2C_17._September_2011%2C_Ratingen.jpg/960px-Ford_Focus_Trend_%28III%29_%E2%80%93_Frontansicht%2C_17._September_2011%2C_Ratingen.jpg",
+"Peugeot 3008 1.5 BlueHDi Active Prime": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Peugeot_3008_II_BlueHDi_130_%282022%29_%2853326635256%29.jpg/960px-Peugeot_3008_II_BlueHDi_130_%282022%29_%2853326635256%29.jpg",
+"Volkswagen Golf 1.5 TSI Comfortline": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/2020_Volkswagen_Golf_Style_1.5_Front.jpg/960px-2020_Volkswagen_Golf_Style_1.5_Front.jpg",
+"Opel Corsa 1.2 T Edition": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Opel_Corsa-e_at_IAA_2019_IMG_0738.jpg/960px-Opel_Corsa-e_at_IAA_2019_IMG_0738.jpg",
+"Audi A3 Sportback 35 TFSI Dynamic": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Audi_A3_8Y_Sedan_IMG_5936.jpg/960px-Audi_A3_8Y_Sedan_IMG_5936.jpg",
+"Togg T10X V2 Uzun Menzil": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Togg_T10X_Grey.jpg/960px-Togg_T10X_Grey.jpg",
+"Fiat Linea 1.3 Multijet Active Plus": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Fiat_Linea_1.4_TJet_Dynamic_2010_%2816452173783%29_%28cropped%29.jpg/960px-Fiat_Linea_1.4_TJet_Dynamic_2010_%2816452173783%29_%28cropped%29.jpg",
+"Nissan Qashqai 1.3 DIG-T Sky Pack": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/2017_Nissan_Qashqai_N-Connecta_DCi_1.5_facelift_Front.jpg/960px-2017_Nissan_Qashqai_N-Connecta_DCi_1.5_facelift_Front.jpg",
+"Volkswagen Polo 1.6 TDI Comfortline": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/2011_Volkswagen_Polo_S_60_1.2_Front.jpg/960px-2011_Volkswagen_Polo_S_60_1.2_Front.jpg",
+"Kozyatağı'nda geniş balkonlu 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Kozyatagi-D100Karayolu.jpg/960px-Kozyatagi-D100Karayolu.jpg",
+"Feneryolu'nda Bağdat Caddesi'ne yakın 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Istanbul_asv2021-11_img53_Feneryolu_station.jpg/960px-Istanbul_asv2021-11_img53_Feneryolu_station.jpg",
+"Ulus'ta yeni binada 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Ulus_Istanbul.jpg/960px-Ulus_Istanbul.jpg",
+"Esenyurt'ta sıfır 3+1, krediye uygun": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG/960px-Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG",
+"Esenyurt'ta metrobüse 2 dk 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG/960px-Haramidere_G%C3%B6kdelenler_B%C3%B6lgesi_Esenyurt_%C4%B0stanbul.JPG",
+"Bağlarbaşı'nda site içi 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Capitol_AVM.jpg/960px-Capitol_AVM.jpg",
+"Maslak'ta orman manzaralı 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Maslak_Skyline.JPG/960px-Maslak_Skyline.JPG",
+"Ataşehir İçerenköy'de 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/%C4%B0%C3%A7erenk%C3%B6y_Metro_2.jpg/960px-%C4%B0%C3%A7erenk%C3%B6y_Metro_2.jpg",
+"Pendik'te ferah 3+1": "https://upload.wikimedia.org/wikipedia/commons/6/68/Pendik_wiki.jpg",
+"Bakırköy'de yeni binada 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Bak%C4%B1rk%C3%B6y%2C_Istanbul.jpg/960px-Bak%C4%B1rk%C3%B6y%2C_Istanbul.jpg",
+"Çankaya'da site içi 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Ankara_asv2021-10_img70_K%C4%B1z%C4%B1lay_Square.jpg/960px-Ankara_asv2021-10_img70_K%C4%B1z%C4%B1lay_Square.jpg",
+"Eryaman'da 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Ankara_Eryaman_Stadyumu2.jpg/960px-Ankara_Eryaman_Stadyumu2.jpg",
+"Bostanlı merkezde tadilatlı 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/BALIK%C3%87I_BABA_PARKI.jpg/960px-BALIK%C3%87I_BABA_PARKI.jpg",
+"Çeşme'de havuz cepheli rezidans 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/%C3%87e%C5%9Fme_Kalesi_manzara_05.jpg/960px-%C3%87e%C5%9Fme_Kalesi_manzara_05.jpg",
+"Konyaaltı'nda lüks sitede 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Falezlerden_Antalya_Konyaalt%C4%B1_Plaj%C4%B1na_do%C4%9Fru_bir_g%C3%B6r%C3%BCn%C3%BCm.jpg/960px-Falezlerden_Antalya_Konyaalt%C4%B1_Plaj%C4%B1na_do%C4%9Fru_bir_g%C3%B6r%C3%BCn%C3%BCm.jpg",
+"Görükle'de kiracılı 1+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Gorukle.jpg/960px-Gorukle.jpg",
+"Turgutreis'te bahçe katı 2+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Turgutreis_lighthouse.jpg/960px-Turgutreis_lighthouse.jpg",
+"İzmit'te deniz manzaralı teraslı 3+1": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/%C4%B0ZM%C4%B0T_CLOCK_TOWER20200916.jpg/960px-%C4%B0ZM%C4%B0T_CLOCK_TOWER20200916.jpg"
+};
+</script>
+<script>
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -280,7 +417,7 @@ const ART = {
  makyaj:'<rect x="40" y="62" width="40" height="46" rx="4" fill="#121110"/><rect x="44" y="40" width="32" height="26" fill="#d9d9d9" stroke="#121110" stroke-width="4"/><path d="M47 40V22l26-10v28z" fill="#e5242b" stroke="#121110" stroke-width="4" stroke-linejoin="round"/>',
  yiyecek:'<path d="M18 46h84l-10 58H28z" fill="#fff" stroke="#121110" stroke-width="5" stroke-linejoin="round"/><path d="M36 46 52 18M84 46 68 18" stroke="#121110" stroke-width="5" stroke-linecap="round"/><circle cx="46" cy="40" r="12" fill="#e5242b" stroke="#121110" stroke-width="4"/><rect x="62" y="24" width="18" height="24" rx="3" fill="#ffd21f" stroke="#121110" stroke-width="4"/><path d="M40 66h40M44 82h32" stroke="#121110" stroke-width="4"/>'
 };
-const artSvg = (c, img) => img && /^https:\/\//.test(img) ? `<img src="${esc(img)}" alt="">` : `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[c]||ART.elektronik}</svg>`;
+const artSvg = (c, img) => `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[c]||ART.elektronik}</svg>` + (img && /^https:\/\//.test(img) ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="var c=this.parentNode.querySelector('.cap');if(c)c.remove();this.remove()">` : '');
 
 // Puan: tahmin/gerçek oranına göre (videodaki ölçek: %58 fazla → 58, %33 eksik → 61)
 const scoreOf = (g, p) => !(g > 0) ? 0 : Math.max(0, Math.round(100 * Math.exp(-1.19 * Math.abs(Math.log(g / p)))));
@@ -376,7 +513,9 @@ function startGame(){
 }
 function nextRound(){
  if (S.round >= S.total) { S.phase = 'final'; broadcast(); return; }
- const {c, i} = S.deck[S.round]; S.item = {...POOL[c][i], c}; S.round++;
+ const {c, i} = S.deck[S.round]; S.item = {...POOL[c][i], c}; if (!S.item.img && window.IMG) S.item.img = IMG[S.item.t];
+ // sonraki ürünün fotoğrafını önceden yükle
+ const nx = S.deck[S.round + 1]; if (nx && window.IMG) { const u = IMG[POOL[nx.c][nx.i].t]; if (u) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = u; } } S.round++;
  S.guesses = {}; S.results = []; S.phase = 'guess'; S.endsAt = Date.now() + S.settings.time * 1000;
  S.players.forEach(p => p.last = null);
  broadcast();
@@ -445,7 +584,8 @@ function players(s, mode){
 }
 function itemBlock(s){
  const it = s.item, c = CATS[it.c];
- return `<div class="item"><div class="art">${artSvg(it.c, it.img)}</div><div>
+ const ph = ['kiralik','satilik','araba'].includes(it.c);
+ return `<div class="item${ph ? ' wide' : ''}"><div class="art${ph ? ' photo' : ''}">${artSvg(it.c, it.img)}${it.img && (it.c === 'kiralik' || it.c === 'satilik') ? '<span class="cap">Semt fotoğrafı</span>' : ''}</div><div>
   <span class="cat">${esc(c.name)}</span>
   <h2>${esc(it.t)}</h2>
   <div class="muted" style="font-weight:700">${esc(it.b || it.loc || '')}</div>
