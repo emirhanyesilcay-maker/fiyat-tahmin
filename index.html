@@ -369,6 +369,7 @@ function itemBlock(s){
 }
 function build(s){
  const app = $('#app');
+ if (s.phase !== 'reveal') document.querySelectorAll('.funov').forEach(x => x.remove());
  if (s.phase === 'lobby') {
   const link = location.origin + location.pathname + '?oda=' + roomCode;
   app.innerHTML = `<div class="grid game"><div class="panel">
