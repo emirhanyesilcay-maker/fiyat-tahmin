@@ -272,7 +272,7 @@ function loadFun(){
   .then(a => { FUN = (Array.isArray(a) ? a : []).filter(f => f.type === 'file' && isImg(f.name)).map(f => 'komik/' + encodeURIComponent(f.name)); })
   .catch(() => {})
   .then(() => FUN.length ? null : fetch('https://api.github.com/repos/emirhanyesilcay-maker/fiyat-tahmin/contents/?ref=main').then(r => r.ok ? r.json() : []).then(a => { FUN = (Array.isArray(a) ? a : []).filter(f => f.type === 'file' && /^\d+\.(jpe?g|png|gif|webp)$/i.test(f.name)).map(f => f.name); }).catch(() => {}))
-  .then(() => { if (!FUN.length && Array.isArray(window.KOMIK)) FUN = window.KOMIK.slice(); return FUN; });
+  .then(() => { if (!FUN.length) FUN = Array.isArray(window.KOMIK) ? window.KOMIK.slice() : Array.from({length:79}, (_, i) => String(i + 1).padStart(2, '0') + '.jpg'); return FUN; });
  return funLoaded;
 }
 function nextRound(){
