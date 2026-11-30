@@ -88,6 +88,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .podium .p1{min-height:170px;background:var(--red);color:#fff}.podium .p2{min-height:130px}.podium .p3{min-height:100px}
 .podium b{display:block;font:900 26px Archivo,"Arial Black",sans-serif}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
+.funov{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px;cursor:pointer;animation:funin .35s ease-out}
+.funov figure{margin:0;max-width:min(92vw,720px);text-align:center}
+.funov img{max-width:100%;max-height:78vh;border:4px solid #fff;border-radius:16px;box-shadow:8px 8px 0 var(--red);display:block;margin:0 auto;background:#222}
+.funov figcaption{color:#fff;font:800 14px Inter,sans-serif;margin-top:12px;opacity:.85}
+@keyframes funin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.funbox{margin-top:14px;padding:12px 14px;border:3px dashed var(--line);border-radius:14px}
+.funbox .chip{margin-right:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;max-width:90vw}
 .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center}
 @media(min-width:820px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
@@ -209,7 +216,7 @@ function startHost(tries = 0){
  roomCode = genCode(); isHost = true;
  peer = new Peer(PREFIX + roomCode, peerOpts);
  peer.on('open', () => {
-  S = {phase:'lobby', settings:{cats:Object.keys(CATS), rounds:10, time:25}, players:[{id:me, name:myName, score:0, last:null, on:true, host:true}], round:0, total:0, deck:[], item:null, endsAt:0, guesses:{}, results:[]};
+  S = {phase:'lobby', settings:{cats:Object.keys(CATS), rounds:10, time:25, fun:false, funN:0}, players:[{id:me, name:myName, score:0, last:null, on:true, host:true}], round:0, total:0, deck:[], item:null, endsAt:0, guesses:{}, results:[]};
   broadcast();
  });
  peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 4) { peer.destroy(); startHost(tries + 1); } else if (S) toast('Bağlantı sorunu: ' + e.type); else { toast('Oda kurulamadı (' + e.type + ')'); home(); } });
@@ -246,7 +253,26 @@ function startGame(){
  if (!pool.length) { toast('En az bir kategori seç'); return; }
  S.deck = shuffle(pool).slice(0, S.settings.rounds); S.total = S.deck.length; S.round = 0;
  S.players.forEach(p => { p.score = 0; p.last = null; });
+ // Eğlence modu: 2-5 turda bir (rastgele aralıkla) tur sonunda komik fotoğraf
+ S.funAt = []; S.funImg = null;
+ if (S.settings.fun && FUN.length) {
+  const gaps = [2, 3, 3, 4, 4, 5];
+  for (let r = gaps[Math.floor(Math.random() * gaps.length)]; r < S.total; r += gaps[Math.floor(Math.random() * gaps.length)]) S.funAt.push(r);
+  if (!S.funDeck || !S.funDeck.length) S.funDeck = shuffle(FUN.slice());
+ }
  nextRound();
+}
+// ---------- eğlence modu fotoğrafları (repodaki komik/ klasörü) ----------
+let FUN = [], funLoaded = null;
+function loadFun(){
+ if (funLoaded) return funLoaded;
+ const isImg = n => /\.(jpe?g|png|gif|webp|avif)$/i.test(n);
+ funLoaded = fetch('https://api.github.com/repos/emirhanyesilcay-maker/fiyat-tahmin/contents/komik?ref=main')
+  .then(r => r.ok ? r.json() : [])
+  .then(a => { FUN = (Array.isArray(a) ? a : []).filter(f => f.type === 'file' && isImg(f.name)).map(f => 'komik/' + encodeURIComponent(f.name)); })
+  .catch(() => {})
+  .then(() => { if (!FUN.length && Array.isArray(window.KOMIK)) FUN = window.KOMIK.slice(); return FUN; });
+ return funLoaded;
 }
 function nextRound(){
  if (S.round >= S.total) { S.phase = 'final'; broadcast(); return; }
@@ -261,12 +287,17 @@ function reveal(){
  if (S.phase !== 'guess') return;
  const p = S.item.p;
  S.results = S.players.map(pl => { const g = S.guesses[pl.id]; const sc = scoreOf(g, p); pl.score += sc; pl.last = sc; return {id:pl.id, g:g ?? null, sc}; }).sort((a, b) => b.sc - a.sc);
+ S.funImg = null;
+ if (S.settings.fun && (S.funAt || []).includes(S.round) && FUN.length) {
+  if (!S.funDeck || !S.funDeck.length) S.funDeck = shuffle(FUN.slice());
+  S.funImg = S.funDeck.pop();
+ }
  S.phase = 'reveal'; broadcast();
 }
 function publicState(){
  const pub = {phase:S.phase, settings:S.settings, players:S.players.map(({id,name,score,last,on,host}) => ({id,name,score,last,on,host})), round:S.round, total:S.total, code:roomCode};
  if (S.phase === 'guess') { const {p, ...rest} = S.item; pub.item = rest; pub.endsIn = Math.max(0, S.endsAt - Date.now()); pub.guessed = Object.keys(S.guesses); }
- if (S.phase === 'reveal') { pub.item = S.item; pub.results = S.results; }
+ if (S.phase === 'reveal') { pub.item = S.item; pub.results = S.results; if (S.funImg) pub.fun = S.funImg; }
  return pub;
 }
 function broadcast(){
@@ -375,6 +406,7 @@ function build(s){
    <div class="row" style="margin-top:12px">${isHost ? `<button id="nx" class="main">${s.round >= s.total ? 'Final sıralamasını gör' : 'Sonraki ürün'}</button>` : '<p class="muted">Oda sahibi devam edecek…</p>'}</div></div>
    <div class="panel"><h2>Tur skorları</h2><ul class="plist" id="pl"></ul></div></div>`;
   if (isHost) $('#nx').onclick = nextRound;
+  if (s.fun) showFun(s.fun, s.round + ':' + s.fun);
  } else if (s.phase === 'final') {
   const top = s.players.slice().sort((a, b) => b.score - a.score);
   const pod = [top[1], top[0], top[2]].map((p, i) => p ? `<div class="p${[2,1,3][i]}">${[2,1,3][i]}.<b>${esc(p.name)}</b>${fmt(p.score)} puan</div>` : '<div style="visibility:hidden"></div>').join('');
@@ -384,12 +416,30 @@ function build(s){
   if (isHost) $('#again').onclick = () => { S.phase = 'lobby'; broadcast(); };
  }
 }
+let funShown = '';
+function showFun(src, key){
+ if (funShown === key) return; funShown = key;
+ const pre = new Image(); pre.src = src;
+ setTimeout(() => {
+  if (!S || S.phase !== 'reveal') return;
+  document.querySelectorAll('.funov').forEach(x => x.remove());
+  const ov = document.createElement('div'); ov.className = 'funov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Eğlence modu fotoğrafı');
+  ov.innerHTML = `<figure><img src="${esc(src)}" alt="Komik fotoğraf"><figcaption>Kapatmak için dokun</figcaption></figure>`;
+  const close = () => { ov.remove(); clearTimeout(t); document.removeEventListener('keydown', esck); };
+  const esck = e => { if (e.key === 'Escape') close(); };
+  const t = setTimeout(close, 9000);
+  ov.onclick = close; document.addEventListener('keydown', esck);
+  ov.querySelector('img').onerror = close;
+  document.body.appendChild(ov);
+ }, 1800);
+}
 function settings(s){
  const st = s.settings, dis = isHost ? '' : 'disabled';
  const n = st.cats.reduce((a, c) => a + POOL[c].length, 0);
  return `<label>Kategoriler</label><div class="chips">${Object.entries(CATS).map(([k, c]) => `<button class="chip" data-cat="${k}" aria-pressed="${st.cats.includes(k)}" ${dis}>${esc(c.name)} <span class="muted">${POOL[k].length}</span></button>`).join('')}</div>
   <label>Kaç tur?</label><div class="chips">${[5,10,15,20,25,30].map(r => `<button class="chip" data-r="${r}" aria-pressed="${st.rounds === r}" ${dis}>${r}</button>`).join('')}</div>
   <label for="tm">Tur süresi: <span id="tmv">${st.time}</span> sn</label><input id="tm" type="range" min="10" max="60" step="5" value="${st.time}" ${dis} style="width:100%;accent-color:#e5242b">
+  <div class="funbox"><button class="chip" id="fun" aria-pressed="${!!st.fun}" ${dis}>🤪 Eğlence modu</button><span class="muted">${st.fun ? (st.funN ? `Açık: bazı turların sonunda (2–5 turda bir) komik fotoğraf çıkacak. ${st.funN} fotoğraf var.` : 'Açık, ama henüz komik fotoğraf eklenmemiş.') : 'Kapalı: tur aralarında sürpriz fotoğraf çıkmaz.'}</span></div>
   <p class="muted">Seçili havuzda ${n} ürün var. Süre bitince tahmin girmeyen 0 puan alır. Puan, tahminin gerçek fiyata oranına göre 0–100 arası verilir.</p>
   ${isHost ? `<button id="st" class="main" style="width:100%;margin-top:6px">Oyunu başlat</button>` : '<p style="font-weight:700">Oda sahibinin oyunu başlatması bekleniyor…</p>'}`;
 }
@@ -402,7 +452,8 @@ function update(s){
    box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const k = b.dataset.cat, c = S.settings.cats; S.settings.cats = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; broadcast(); });
    box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.settings.rounds = +b.dataset.r; broadcast(); });
    const tm = $('#tm'); tm.oninput = () => { $('#tmv').textContent = tm.value; }; tm.onchange = () => { S.settings.time = +tm.value; broadcast(); };
-   $('#st').onclick = startGame;
+   $('#fun').onclick = () => { S.settings.fun = !S.settings.fun; broadcast(); if (S.settings.fun) loadFun().then(f => { S.settings.funN = f.length; broadcast(); }); };
+   $('#st').onclick = () => S.settings.fun ? loadFun().then(f => { S.settings.funN = f.length; startGame(); }) : startGame();
   }
  }
 }
